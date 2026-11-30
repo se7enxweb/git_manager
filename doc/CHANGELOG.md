@@ -11,8 +11,8 @@ release notes (https://github.com/se7enxweb/git_manager/releases).
   var/tmp stopped it, and an upgrade had no safe point). Such files, and files that changed while
   read, are warnings: listed in var-warnings.txt next to the archive and returned as 'warnings'.
   A full disk, any other tar error or a failed database dump still fails the caption.
-- Updated: VarExcludeDirs also leaves out every cache, log and tmp folder below var/ and Exponential
-  Velocity's runtime (var/vc).
+- Updated: VarExcludeDirs also leaves out Exponential Velocity's runtime (var/vc), and the new
+  VarExcludeNames leaves out every cache, log and tmp folder below var/, at any depth.
 - Fixed: The PostgreSQL dump uses a pg_dump at least as new as the server (through the kernel's
   expUpgradeBackup::postgresqlTool when it is there), instead of the first one on the PATH.
 

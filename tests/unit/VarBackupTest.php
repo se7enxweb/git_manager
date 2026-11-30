@@ -7,6 +7,7 @@
  *  VB-03 - a real tar run with --ignore-failed-read over an unreadable file (as a user that cannot read it) makes the
  *          archive and names the file (skipped when the test runs as root, who reads every file)
  *  VB-04 - the shipped settings leave caches, temporary files and Velocity's runtime out
+ *  VB-05 - the exclude patterns: folders below var/, and folder names below var/ at any depth
  */
 
 use PHPUnit\Framework\TestCase;
@@ -79,8 +80,23 @@ class VarBackupTest extends TestCase
     /** VB-04 */
     public function testTheShippedSettingsLeaveCachesAndTemporaryFilesOut(): void
     {
-        $ini = (string)file_get_contents( dirname( __DIR__, 2 ) . '/settings/git_manager.ini.append.php' );
-        foreach ( array( 'cache', '*/cache', 'log', '*/log', 'tmp', '*/tmp', 'vc', 'site/backups', 'site/sessions' ) as $dir )
+        $file = dirname( __DIR__, 2 ) . '/settings/git_manager.ini.append.php';
+        $ini = (string)file_get_contents( $file );
+        foreach ( array( 'cache', 'log', 'vc', 'site/backups', 'site/sessions' ) as $dir )
             $this->assertMatchesRegularExpression( '/^VarExcludeDirs\[\]=' . preg_quote( $dir, '/' ) . '$/m', $ini, $dir );
+        foreach ( array( 'cache', 'log', 'tmp' ) as $name )
+            $this->assertMatchesRegularExpression( '/^VarExcludeNames\[\]=' . preg_quote( $name, '/' ) . '$/m', $ini, $name );
+        // the settings are a PHP comment: a "*" followed by "/" in a value would end it
+        $this->assertSame( 1, substr_count( $ini, '*' . '/' ), 'the settings file closes its comment once' );
+    }
+
+    /** VB-05 */
+    public function testExcludePatterns(): void
+    {
+        $this->assertSame(
+            array( 'var/cache', 'var/site/sessions', 'var/tmp', 'var/*/tmp', 'var/log', 'var/*/log' ),
+            BackupManager::varExcludePatterns( array( 'cache', '/site/sessions/', '' ), array( 'tmp', 'log', 'a/b', '' ) ) );
+        $this->assertSame( array( 'var/cache', 'var/*/cache' ), BackupManager::varExcludePatterns( array( 'cache' ), array( 'cache' ) ),
+                           'no pattern twice' );
     }
 }

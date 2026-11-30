@@ -8,21 +8,24 @@ BackupPath=var/site/backups/captions
 # Available placeholders: {host}, {port}, {user}, {password}, {database}, {output_file}
 MySQLDumpCommand=mysqldump --host={host} --port={port} --user={user} --password={password} --databases {database} --single-transaction --quick --lock-tables=false --routines --triggers --events
 
-# Directories to exclude from var backup, below var/ (shell patterns: * matches one folder name). Caches, temporary
-# files and the runtime of the web servers are made again on their own and are no part of a rollback: a caption of
-# them only grew the backup (7.5 GB of var/ on one installation) and failed on files the site user cannot read.
+# Directories to exclude from var backup, below var/. Caches, temporary files and the runtime of the web servers
+# are made again on their own and are no part of a rollback: a caption of them only grew the backup (7.5 GB of
+# var/ on one installation) and failed on files the site user cannot read.
 VarExcludeDirs[]
 VarExcludeDirs[]=cache
-VarExcludeDirs[]=*/cache
 VarExcludeDirs[]=log
-VarExcludeDirs[]=*/log
-VarExcludeDirs[]=tmp
-VarExcludeDirs[]=*/tmp
 # Exponential Velocity's runtime (sockets, its PHP and engine state)
 VarExcludeDirs[]=vc
 VarExcludeDirs[]=site/backups
 # The session files of signed-in users: a backup that has them is a way in.
 VarExcludeDirs[]=site/sessions
+
+# Folder names to exclude wherever they are below var/ (var/<name> and var/<any path>/<name>), such as the cache,
+# log and tmp folders of each siteaccess (var/site/cache, var/plain_site/log)
+VarExcludeNames[]
+VarExcludeNames[]=cache
+VarExcludeNames[]=log
+VarExcludeNames[]=tmp
 
 # Maximum number of backups to keep (0 = unlimited)
 MaxBackups=36

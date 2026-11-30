@@ -10,12 +10,15 @@ class BackupManager
 {
     private $backupPath;
     private $varExcludeDirs;
+    private $varExcludeNames;
     private $maxBackups;
     private $realInstallPath;
     
     public function __construct() {
         $ini = eZINI::instance( 'git_manager.ini' );
         $this->varExcludeDirs = $ini->variable( 'GitManagerSettings', 'VarExcludeDirs' );
+        $this->varExcludeNames = $ini->hasVariable( 'GitManagerSettings', 'VarExcludeNames' )
+                               ? (array)$ini->variable( 'GitManagerSettings', 'VarExcludeNames' ) : array();
         $this->maxBackups = $ini->variable( 'GitManagerSettings', 'MaxBackups' );
         
         // Resolve real installation path (follow symlinks)
@@ -527,8 +530,8 @@ class BackupManager
         
         // Build exclude options
         $excludes = '';
-        foreach( $this->varExcludeDirs as $excludeDir ) {
-            $excludes .= ' --exclude=' . escapeshellarg('var/' . $excludeDir);
+        foreach( self::varExcludePatterns( (array)$this->varExcludeDirs, (array)$this->varExcludeNames ) as $pattern ) {
+            $excludes .= ' --exclude=' . escapeshellarg($pattern);
         }
         
         // Create tarball from real installation path, include licenses/ from caption dir if present. A file the site
@@ -588,6 +591,32 @@ class BackupManager
             'encrypted' => false,
             'warnings' => $warnings
         );
+    }
+
+    /**
+     * The tar exclude patterns of the var/ archive: each folder of VarExcludeDirs below var/, and each folder name of
+     * VarExcludeNames directly below var/ and at any depth below it (a cache, log or tmp folder wherever it is).
+     *
+     * @param string[] $dirs folders relative to var/
+     * @param string[] $names folder names
+     * @return string[]
+     */
+    public static function varExcludePatterns( array $dirs, array $names )
+    {
+        $patterns = array();
+        foreach ( $dirs as $dir ) {
+            $dir = trim( (string)$dir, '/' );
+            if ( $dir !== '' )
+                $patterns[] = 'var/' . $dir;
+        }
+        foreach ( $names as $name ) {
+            $name = trim( (string)$name, '/' );
+            if ( $name === '' || strpos( $name, '/' ) !== false )
+                continue;
+            $patterns[] = 'var/' . $name;
+            $patterns[] = 'var/*/' . $name;
+        }
+        return array_values( array_unique( $patterns ) );
     }
 
     /**
