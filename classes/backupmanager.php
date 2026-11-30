@@ -144,9 +144,12 @@ class BackupManager
         // Cleanup old backups if needed
         $this->cleanupOldBackups();
         
+        $warnings = isset( $varResult['warnings'] ) ? $varResult['warnings'] : array();
         return array(
             'success' => true,
-            'message' => 'Caption created successfully: ' . $timestamp . ($encrypt ? ' (encrypted)' : '') . ($agplCompatible ? ' [AGPL Compatible]' : ''),
+            'message' => 'Caption created successfully: ' . $timestamp . ($encrypt ? ' (encrypted)' : '') . ($agplCompatible ? ' [AGPL Compatible]' : '')
+                . ( $warnings ? ' (' . count( $warnings ) . ' file(s) of var/ left out, listed in var-warnings.txt)' : '' ),
+            'warnings' => $warnings,
             'timestamp' => $timestamp,
             'db_file' => $dbResult['file'],
             'var_file' => $varResult['file'],
@@ -390,7 +393,11 @@ class BackupManager
             case 'postgresql':
                 $inner = 'sql/complete.sql';
                 $file = $outputDir . '/' . $inner;
-                $cmd = 'pg_dump --no-owner --clean --if-exists -h ' . escapeshellarg( $db->Server ?: 'localhost' )
+                // a pg_dump of at least the server's major version (an older one refuses: "server version mismatch");
+                // the kernel's choice (Exponential 6.0.15) when it has one, else the one on PATH
+                $pgDump = class_exists( 'expUpgradeBackup' ) && method_exists( 'expUpgradeBackup', 'postgresqlTool' )
+                    ? expUpgradeBackup::postgresqlTool( 'pg_dump', $db ) : 'pg_dump';
+                $cmd = escapeshellarg( $pgDump ) . ' --no-owner --clean --if-exists -h ' . escapeshellarg( $db->Server ?: 'localhost' )
                     . ( $db->Port ? ' -p ' . (int)$db->Port : '' ) . ' -U ' . escapeshellarg( (string)$db->User )
                     . ' -f ' . escapeshellarg( $file ) . ' ' . escapeshellarg( (string)$db->DB );
                 $ok = $this->runWithEnvironment( $cmd, array( 'PGPASSWORD' => (string)$db->Password ), $errors ) === 0 && is_file( $file );
@@ -524,19 +531,27 @@ class BackupManager
             $excludes .= ' --exclude=' . escapeshellarg('var/' . $excludeDir);
         }
         
-        // Create tarball from real installation path, include licenses/ from caption dir if present
-        $tarCmd = 'cd ' . escapeshellarg($this->realInstallPath) . ' && tar -czf ' . escapeshellarg($tarFile) . $excludes . ' var/';
+        // Create tarball from real installation path, include licenses/ from caption dir if present. A file the site
+        // user cannot read (one root left in var/) or one that changed while it was read is no reason to stop the
+        // safety copy: --ignore-failed-read goes on past it, and the files are listed as warnings of the caption.
+        // A real failure (a full disk, a folder that cannot be written) still fails it.
+        $tarCmd = 'cd ' . escapeshellarg($this->realInstallPath) . ' && tar --ignore-failed-read -czf ' . escapeshellarg($tarFile) . $excludes . ' var/';
         if( is_dir($outputDir . '/licenses') ) {
             $tarCmd .= ' -C ' . escapeshellarg($outputDir) . ' licenses/';
         }
         $tarCmd .= ' 2>&1';
         exec( $tarCmd, $tarOutput, $tarReturn );
-        
-        if( $tarReturn !== 0 ) {
+
+        $tarVerdict = self::tarVerdict( $tarReturn, $tarOutput );
+        if( !$tarVerdict['ok'] ) {
             return array(
                 'success' => false,
                 'message' => 'Failed to create var backup: ' . implode("\n", $tarOutput)
             );
+        }
+        $warnings = $tarVerdict['warnings'];
+        if( $warnings ) {
+            file_put_contents( $outputDir . '/var-warnings.txt', "Files of var/ left out of this caption (not readable, or changed while read):\n" . implode( "\n", $warnings ) . "\n" );
         }
         
         if( !file_exists($tarFile) ) {
@@ -561,16 +576,52 @@ class BackupManager
                 'success' => true,
                 'file' => basename($encResult['file']),
                 'size' => $encResult['size'],
-                'encrypted' => true
+                'encrypted' => true,
+                'warnings' => $warnings
             );
         }
-        
+
         return array(
             'success' => true,
             'file' => basename($tarFile),
             'size' => filesize($tarFile),
-            'encrypted' => false
+            'encrypted' => false,
+            'warnings' => $warnings
         );
+    }
+
+    /**
+     * Whether a "tar --ignore-failed-read" of var/ made a usable archive, and the files it left out. GNU tar answers 0
+     * (done), 1 (some file changed while it was read) or 2 (fatal; with --ignore-failed-read an unreadable file no
+     * longer is). Lines about a file that could not be opened, read or stat'ed, or that changed, are warnings; with 2,
+     * or any other line, the archive failed (a full disk: "Cannot write: No space left on device").
+     *
+     * @param int $code tar's exit code
+     * @param string[] $output tar's output lines
+     * @return array( 'ok' => bool, 'warnings' => string[] )
+     */
+    public static function tarVerdict( $code, array $output ) {
+        $warnings = array();
+        $other = array();
+        foreach( $output as $line ) {
+            $line = trim( (string)$line );
+            if( $line === '' ) {
+                continue;
+            }
+            if( preg_match( '/: (Cannot open|Cannot stat|Cannot read|Cannot readlink|Cannot savedir): (Permission denied|Operation not permitted)/', $line )
+                || preg_match( '/: file changed as we read it$/', $line )
+                || preg_match( '/: File removed before we read it$/', $line ) ) {
+                $warnings[] = preg_replace( '/^tar: /', '', $line );
+                continue;
+            }
+            if( preg_match( '/^tar: Exiting with failure status due to previous errors$/', $line )
+                || preg_match( '/^tar: Removing leading/', $line ) ) {
+                continue;
+            }
+            $other[] = $line;
+        }
+        $ok = ( (int)$code === 0 || (int)$code === 1 ) && !$other;
+        return array( 'ok' => $ok, 'warnings' => $warnings );
     }
 
     /**
