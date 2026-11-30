@@ -4,6 +4,18 @@ Git Manager changelog
 The changes of each release, newest first. Earlier releases are described in their GitHub
 release notes (https://github.com/se7enxweb/git_manager/releases).
 
+2.0.30 (2026-11-29)
+-------------------
+
+- Fixed: A caption goes on past files of var/ the site user cannot read (a file root left in
+  var/tmp stopped it, and an upgrade had no safe point). Such files, and files that changed while
+  read, are warnings: listed in var-warnings.txt next to the archive and returned as 'warnings'.
+  A full disk, any other tar error or a failed database dump still fails the caption.
+- Updated: VarExcludeDirs also leaves out every cache, log and tmp folder below var/ and Exponential
+  Velocity's runtime (var/vc).
+- Fixed: The PostgreSQL dump uses a pg_dump at least as new as the server (through the kernel's
+  expUpgradeBackup::postgresqlTool when it is there), instead of the first one on the PATH.
+
 2.0.29 (2026-11-19)
 -------------------
 
