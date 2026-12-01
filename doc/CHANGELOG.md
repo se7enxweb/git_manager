@@ -4,8 +4,8 @@ Git Manager changelog
 The changes of each release, newest first. Earlier releases are described in their GitHub
 release notes (https://github.com/se7enxweb/git_manager/releases).
 
-Unreleased (branch appstore-wave1)
-----------------------------------
+2.0.31 (2026-12-01)
+-------------------
 
 - Added: Git working copies of packages and extensions (GitManagerWorkingCopy, bin/php/workingcopy.php):
   clone at a tag or branch; status with the tag of the commit and the local changes; update to another
