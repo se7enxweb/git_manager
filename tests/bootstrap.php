@@ -17,4 +17,5 @@ require_once $checkout . '/classes/gitmanagerlog.php';
 require_once $checkout . '/classes/gitmanagersecretmask.php';
 require_once $checkout . '/classes/gitmanagerdiff.php';
 require_once $checkout . '/classes/git_manager.php';
+require_once $checkout . '/classes/gitmanagerworkingcopy.php';
 require_once __DIR__ . '/unit/BackupFixture.php';

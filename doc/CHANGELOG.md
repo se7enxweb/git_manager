@@ -4,6 +4,18 @@ Git Manager changelog
 The changes of each release, newest first. Earlier releases are described in their GitHub
 release notes (https://github.com/se7enxweb/git_manager/releases).
 
+Unreleased (branch appstore-wave1)
+----------------------------------
+
+- Added: Git working copies of packages and extensions (GitManagerWorkingCopy, bin/php/workingcopy.php):
+  clone at a tag or branch; status with the tag of the commit and the local changes; update to another
+  tag with the local changes refused or stashed (git stash), recorded under an operation id; rollback of
+  an update (the earlier checkout) or of a clone (moved aside, never deleted). Private repositories take
+  their SSH key or HTTPS token from the kernel secret store by name, written to a 0600 file only for the
+  git call that needs it and masked in all output. The App Store installs and updates apps with git
+  through it.
+
+
 2.0.30 (2026-11-29)
 -------------------
 
