@@ -163,3 +163,30 @@ php backup-delete.php 2026-06-21_20-20-49 -f
 - Encrypted backups require passphrase to decrypt
 - Timestamps use format: YYYY-MM-DD_HH-MM-SS
 - Scripts provide clear error messages and validation
+
+---
+
+### workingcopy.php
+
+The git working copy of one package or extension (`extension/<name>`, a source install below `vendor/`): clone it at
+a tag, read its state, update it to another tag with a record for the rollback, roll back, stash. The App Store
+(exp_app_store) installs and updates apps with git through the same class, `GitManagerWorkingCopy`.
+
+```bash
+php extension/git_manager/bin/php/workingcopy.php status extension/eztags [--json]
+php extension/git_manager/bin/php/workingcopy.php tags extension/eztags
+php extension/git_manager/bin/php/workingcopy.php clone https://github.com/se7enxweb/eztags.git extension/eztags --ref=v2.4.9 --operation=eztags-install-01
+php extension/git_manager/bin/php/workingcopy.php update extension/eztags --ref=v2.4.10 --operation=eztags-update-01 [--local-changes=stash]
+php extension/git_manager/bin/php/workingcopy.php rollback --operation=eztags-update-01
+php extension/git_manager/bin/php/workingcopy.php stash extension/eztags
+php extension/git_manager/bin/php/workingcopy.php records
+```
+
+- `update` refuses to run over local changes (it lists them) unless `--local-changes=stash`; the stash stays in
+  `git stash list`, named after the operation.
+- `--operation=<id>` (8 to 64 letters, digits, `-`, `_`) records what was checked out before in
+  `var/git_manager/workingcopies/<id>.json`; `rollback` goes back to it, or moves a clone aside to
+  `<path>.rolled-back-<id>` (nothing is deleted).
+- `--key=<secret>`: a private repository's SSH private key or HTTPS token, by its name in the secret store
+  (Setup > Secrets). It is written to a 0600 file only for the git call that needs it, removed after it, and masked
+  in all output.
