@@ -1,7 +1,7 @@
 {
     "name": "se7enxweb/git_manager",
     "description": "Git Manager for Exponential: check out branches and commits, compare with the upstream branch, push, manage remotes and submodules, and make, encrypt and download site backups from the administration, without shell access.",
-    "type": "ezpublish-legacy-extension",
+    "type": "exponential-extension",
     "keywords": [
         "exponential",
         "exponential-legacy",
@@ -35,13 +35,14 @@
     ],
     "require": {
         "php": ">=8.0",
-        "se7enxweb/exponential-legacy-installer": "*"
+        "se7enxweb/exponential-legacy-installer": "^2.2.6"
     },
     "suggest": {
         "ext-posix": "Lets the Upstream card name the user the site runs as and, run as root, fetch as the owner of the repository.",
         "ext-mbstring": "Cuts long log filter texts at a character boundary."
     },
     "extra": {
+        "exponential-extension-name": "git_manager",
         "ezpublish-legacy-extension-name": "git_manager",
         "installer-name": "git_manager"
     }
