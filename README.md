@@ -572,3 +572,5 @@ translations.
 - Copyright (C) 1998 - 2026 Exponential Foundation and 7x; All rights reserved.
 
 See [doc/CREDITS.md](doc/CREDITS.md) and [doc/COPYRIGHT.md](doc/COPYRIGHT.md).
+
+**Official status:** Officially Supported for Exponential 6.

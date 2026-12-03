@@ -42,6 +42,7 @@
         "ext-mbstring": "Cuts long log filter texts at a character boundary."
     },
     "extra": {
+        "exponential": { "status": "supported" },
         "exponential-extension-name": "git_manager",
         "ezpublish-legacy-extension-name": "git_manager",
         "installer-name": "git_manager"
