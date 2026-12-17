@@ -294,7 +294,7 @@ Requirements
 ------------
 
 - Exponential 6.x (the audit event of "Fetch now" needs the audit log of Exponential 6.0.15 or later)
-- PHP 8.0 or later (tested up to PHP 8.5), with `proc_open`, `exec` and `shell_exec` allowed
+- PHP 8.0 or later (tested up to PHP 8.6), with `proc_open`, `exec` and `shell_exec` allowed
 - The `git` binary, runnable by the user the web server runs PHP as, and a git checkout of the site
 - For database backups, the dump tool of the engine: `mysqldump` (MySQL or MariaDB), `pg_dump`
   (PostgreSQL), `mongodump` (MongoDB); SQLite needs none (`VACUUM INTO`, SQLite 3.27 or later, else
